@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - College Voting System</title>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-brand">🗳️ College Voting System</div>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="elections.html">Elections</a></li>
+                <li><a href="profile.html" class="active">Profile</a></li>
+                <li><a href="#" id="logoutBtn">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="profile-header">
+            <h1>My Profile</h1>
+            <button class="btn btn-primary" id="editBtn">Edit Profile</button>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div id="profileView" class="profile-info">
+            <h2>Personal Information</h2>
+            <div class="profile-field">
+                <strong>Name:</strong>
+                <span id="nameDisplay">-</span>
+            </div>
+            <div class="profile-field">
+                <strong>Email:</strong>
+                <span id="emailDisplay">-</span>
+            </div>
+            <div class="profile-field">
+                <strong>Student ID:</strong>
+                <span id="studentIdDisplay">-</span>
+            </div>
+            <div class="profile-field">
+                <strong>Department:</strong>
+                <span id="departmentDisplay">-</span>
+            </div>
+            <div class="profile-field">
+                <strong>Year:</strong>
+                <span id="yearDisplay">-</span>
+            </div>
+            <div class="profile-field">
+                <strong>Role:</strong>
+                <span id="roleDisplay">-</span>
+            </div>
+        </div>
+
+        <form id="editForm" class="profile-info" style="display:none;">
+            <h2>Edit Profile</h2>
+            
+            <div class="form-group">
+                <label for="name">Name:</label>
+                <input type="text" id="name" name="name">
+            </div>
+
+            <div class="form-group">
+                <label for="department">Department:</label>
+                <input type="text" id="department" name="department">
+            </div>
+
+            <div class="form-group">
+                <label for="year">Year:</label>
+                <input type="text" id="year" name="year">
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+            </div>
+        </form>
+
+        <div class="profile-info">
+            <h2>My Candidates</h2>
+            <div id="candidatesList"></div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            Auth.requireAuth();
+            loadProfile();
+            setupLogout();
+            setupEditForm();
+        });
+
+        function setupLogout() {
+            document.getElementById('logoutBtn').addEventListener('click', (e) => {
+                e.preventDefault();
+                Auth.logout();
+                window.location.href = 'index.html';
+            });
+        }
+
+        async function loadProfile() {
+            try {
+                const user = Auth.getUser();
+                document.getElementById('nameDisplay').textContent = user.name;
+                document.getElementById('emailDisplay').textContent = user.email;
+                document.getElementById('studentIdDisplay').textContent = user.studentId;
+                document.getElementById('departmentDisplay').textContent = user.department || '-';
+                document.getElementById('yearDisplay').textContent = user.year || '-';
+                document.getElementById('roleDisplay').textContent = user.role;
+
+                document.getElementById('name').value = user.name;
+                document.getElementById('department').value = user.department || '';
+                document.getElementById('year').value = user.year || '';
+            } catch (error) {
+                const messageDiv = document.getElementById('message');
+                messageDiv.className = 'message error';
+                messageDiv.textContent = 'Failed to load profile';
+            }
+        }
+
+        function setupEditForm() {
+            document.getElementById('editBtn').addEventListener('click', () => {
+                document.getElementById('profileView').style.display = 'none';
+                document.getElementById('editForm').style.display = 'block';
+            });
+
+            document.getElementById('cancelBtn').addEventListener('click', () => {
+                document.getElementById('profileView').style.display = 'block';
+                document.getElementById('editForm').style.display = 'none';
+            });
+
+            document.getElementById('editForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const user = Auth.getUser();
+                const updatedData = {
+                    name: document.getElementById('name').value,
+                    department: document.getElementById('department').value,
+                    year: document.getElementById('year').value
+                };
+
+                try {
+                    const result = await API.updateUser(user.id, updatedData);
+                    Auth.setUser(result);
+                    
+                    const messageDiv = document.getElementById('message');
+                    messageDiv.className = 'message success';
+                    messageDiv.textContent = 'Profile updated successfully!';
+                    
+                    loadProfile();
+                    document.getElementById('profileView').style.display = 'block';
+                    document.getElementById('editForm').style.display = 'none';
+                } catch (error) {
+                    const messageDiv = document.getElementById('message');
+                    messageDiv.className = 'message error';
+                    messageDiv.textContent = 'Failed to update profile: ' + error.message;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
